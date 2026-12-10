@@ -4,26 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PubMed digest in n8n</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-body{margin:0;font:17px/1.6 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#222;background:#fff}
-main{max-width:760px;margin:0 auto;padding:24px 18px 60px}
-h1{font-size:30px;line-height:1.2;margin:10px 0 8px}
-h2{font-size:22px;margin:36px 0 8px;padding-top:12px;border-top:1px solid #ddd}
-h3{font-size:18px;margin:22px 0 4px}
-code{background:#f2f2f2;padding:1px 5px;border-radius:3px;font-size:15px;overflow-wrap:anywhere}
-.flow{background:#f6f6f6;padding:12px 14px;border-radius:6px;font-weight:600}
-.cp{display:flex;gap:8px;margin:6px 0 12px}
-.cp input,.cp textarea{flex:1;min-width:0;font:14px/1.4 Consolas,monospace;padding:8px;border:1px solid #bbb;border-radius:4px;background:#fafafa;color:#222}
+:root{color-scheme:light}
+body{margin:0;background:#f1f3f4;color:#202124;font:16px/1.65 Roboto,Arial,sans-serif}
+main{max-width:780px;margin:32px auto;padding:56px 64px 64px;background:#fff;border:1px solid #dadce0;border-radius:2px;box-shadow:0 1px 3px rgba(60,64,67,.15)}
+h1{font-size:32px;font-weight:400;line-height:1.25;margin:0 0 8px}
+h2{font-size:22px;font-weight:400;color:#1a73e8;margin:36px 0 8px}
+h3{font-size:17px;font-weight:500;color:#202124;margin:24px 0 4px}
+p,ul{margin:0 0 10px}
+b{font-weight:500}
+code{background:#f1f3f4;padding:1px 5px;border-radius:3px;font:14px Consolas,"Roboto Mono",monospace;overflow-wrap:anywhere}
+.flow{background:#e8f0fe;color:#174ea6;padding:12px 16px;border-radius:8px;font-weight:500;margin:18px 0 0}
+.cp{display:flex;gap:8px;margin:6px 0 14px}
+.cp input,.cp textarea{flex:1;min-width:0;font:14px/1.45 Consolas,"Roboto Mono",monospace;padding:9px 10px;border:1px solid #dadce0;border-radius:4px;background:#f8f9fa;color:#202124}
 .cp textarea{resize:vertical}
-button{font:inherit;font-size:15px;padding:8px 14px;border:1px solid #888;border-radius:4px;background:#fff;color:#222;cursor:pointer;align-self:flex-start;min-height:40px}
-button:hover{background:#eee}
-table{border-collapse:collapse;width:100%;font-size:15px;margin:6px 0 12px}
-td,th{border:1px solid #ccc;padding:6px 8px;text-align:left;vertical-align:top}
-th{background:#f2f2f2}
+button{font:500 14px Roboto,Arial,sans-serif;padding:0 18px;min-height:38px;border:0;border-radius:4px;background:#1a73e8;color:#fff;cursor:pointer;align-self:flex-start}
+button:hover{background:#1765cc}
+button:focus-visible{outline:2px solid #174ea6;outline-offset:2px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0 14px}
+td,th{border:1px solid #dadce0;padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#f8f9fa;font-weight:500}
 details{margin:6px 0 14px}
-summary{cursor:pointer;color:#0645ad}
-.note{color:#555;font-size:15px}
-@media(prefers-color-scheme:dark){body{background:#161616;color:#e6e6e6}code,.flow,th{background:#262626}.cp input,.cp textarea{background:#1e1e1e;color:#e6e6e6;border-color:#555}button{background:#222;color:#e6e6e6}button:hover{background:#333}td,th{border-color:#444}h2{border-color:#333}summary{color:#8ab4f8}.note{color:#aaa}}
+summary{cursor:pointer;color:#1a73e8;font-weight:500}
+details p{margin-top:6px}
+.note{color:#5f6368;font-size:15px}
+@media(max-width:700px){body{background:#fff}main{margin:0;padding:24px 18px 40px;border:0;box-shadow:none}h1{font-size:27px}}
 </style>
 </head>
 <body>
