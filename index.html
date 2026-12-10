@@ -107,6 +107,10 @@ footer{font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
 .snip{width:100%;font:14px/1.4 ui-monospace,Consolas,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:10px;min-height:44px;resize:vertical}
 textarea.snip{height:auto}
 .btn.sm{margin-top:0;padding:10px 16px}
+.ideas{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px 20px;margin:0}
+.ideas dt{font-weight:800;font-stretch:112%}
+.ideas dd{margin:0}
+@media(max-width:600px){.ideas{grid-template-columns:minmax(0,1fr);gap:2px}.ideas dd{margin-bottom:10px}}
 .tl{margin:10px 0 0;font-weight:600;font-size:15px}
 .need.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:600px){.need.two{grid-template-columns:minmax(0,1fr)}.cpr{grid-template-columns:minmax(0,1fr)}}
@@ -337,6 +341,36 @@ Abstracts:
       <details><summary>Reveal</summary><p class="got">Error: <i>Node does not have any credentials set</i></p><p>Every cloud AI needs its own account and key. That key is the point where your data leaves your organisation, so someone has to approve it.</p></details></div></li>
     <li class="bk key"><div><h3>…we make a typo in the search?</h3><p>Change the <code>term</code> value to <code>sepssiss managment</code>.</p>
       <details><summary>Reveal</summary><p class="got"><b>No error.</b> Every box goes green and you get a tidy digest… on the wrong topic.</p><p>PubMed ignored the word it didn't know and searched millions of papers on "management". The AI summarised them faithfully. A red error stops you; <b>a green tick on the wrong answer doesn't</b>. That's why a person always reads the digest.</p></details></div></li>
+  </ol>
+</div></section>
+
+<section class="band" id="ideas" style="background:var(--card)"><div class="wrap body">
+  <h2>What you just used</h2>
+  <dl class="ideas">
+    <dt>API</dt><dd>A door into a service made for machines, not people. Boxes 2 and 3 use PubMed's: same search as the website, but the answer comes back as data.</dd>
+    <dt>Expression</dt><dd>The bits in <code>{{ }}</code>. They pull in data from an earlier box, which is how box 3 knows which 10 papers to fetch.</dd>
+    <dt>Prompt</dt><dd>The instructions in box 4. Change the words and you change the result, with no code.</dd>
+    <dt>Model</dt><dd>The brain plugged into box 4. It's separate from the instructions, so you can swap it for another company's or one on your own computer.</dd>
+    <dt>Human in the loop</dt><dd>The workflow does the legwork; a person reads the result before anyone acts on it.</dd>
+  </dl>
+</div></section>
+
+<section class="band" id="further"><div class="wrap body">
+  <h2>Go further</h2>
+  <p>Finished early? Each of these takes a couple of minutes.</p>
+  <ol class="steps">
+    <li class="key"><div><h3>Can the AI catch the typo problem?</h3>
+      <p>Open box 4. In the prompt, paste this on a new line just above <b>Abstracts:</b>, and change SEPSIS to your topic:</p><div class="cpr"><textarea class="snip" id="g1" readonly spellcheck="false" rows="3" aria-label="Text to copy">Before you start: I searched for papers about SEPSIS. Check each article against that topic. List any that are not about it under &quot;Off-topic, left out&quot;, with a few words on what they are actually about, and leave them out of the digest and the pick of the week.</textarea><button type="button" class="btn sm" data-c="g1">Copy</button></div>
+      <p>Now run it with the typo term from "What if" 3 (<code>sepssiss managment</code>).</p>
+      <details><summary>Reveal what happened when we tried it</summary><p class="got">It flagged all 10 papers as off-topic (gut infections, pregnancy, heart attacks…) and left them out.</p><p>The AI can check the results, but only against a goal <b>you</b> gave it. Without that line it summarised them happily. Good prompts say what "right" looks like.</p></details></div></li>
+    <li><div><h3>Only papers from the last 30 days</h3>
+      <p>Open box 2 and paste this onto the very end of the URL:</p><div class="cpr"><input class="snip" id="g2" readonly value="&amp;datetype=pdat&amp;reldate=30" aria-label="Text to copy"><button type="button" class="btn sm" data-c="g2">Copy</button></div>
+      <p>Run it again. In our test, "hand hygiene AND compliance" went from 2,540 papers in total to 15 from the last month.</p>
+      <p class="cap">Narrowing the question before the AI sees it is cheaper and more reliable than asking the AI to sort it out afterwards.</p></div></li>
+    <li><div><h3>Judge the evidence, not just the topic</h3>
+      <p>In box 4's prompt, add this as a new bullet under "One line on why it might matter in practice":</p><div class="cpr"><input class="snip" id="g3" readonly value="- Study type and number of participants (write &quot;not stated&quot; if the abstract does not say)" aria-label="Text to copy"><button type="button" class="btn sm" data-c="g3">Copy</button></div>
+      <p>Run it. Each paper now shows e.g. "Cross-sectional study; 132 dental healthcare workers".</p>
+      <p class="cap">Asking for facts you can check against the abstract, and giving the AI a way to say "not stated", stops it guessing.</p></div></li>
   </ol>
 </div></section>
 
