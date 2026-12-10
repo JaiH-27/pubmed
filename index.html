@@ -3,183 +3,74 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Build a PubMed digest</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<title>PubMed digest in n8n</title>
 <style>
-/* VOICE work: a hands-on workshop handout for clinicians, calm and exact
-   IDEA a clinical procedure card: a pathway diagram on top, numbered steps beneath
-   PICTURE the workflow as a pathway of five stations with labelled hand-offs and a human-check loop back
-   COLOUR white ground, black ink, signal red for the AI step and warnings, one grey
-   TYPE Archivo wide 800 for titles and numerals, Archivo for text
-   LAYOUT title across the top, full-width flowchart beneath, then steps in one column with big hanging numbers; phone stacks the flow vertically */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#eee);--mute:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#d4d4d4,#333);--card:light-dark(#f4f4f2,#191919);--red:light-dark(#e4002b,#ff4d63);--redbg:light-dark(#fdebee,#2a1216)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
-.wrap{max-width:1180px;margin:0 auto}
-header.band{border-top:10px solid var(--ink);padding-bottom:12px}
-h1{font-stretch:112%;font-weight:800;font-size:clamp(32px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
-.lede{font-size:18px;max-width:62ch;margin:0}
-h2{font-stretch:112%;font-weight:800;font-size:clamp(24px,3vw,30px);line-height:1.1;letter-spacing:-.01em;margin:0 0 18px}
-h3{font-size:18px;margin:0 0 4px;font-weight:700}
-p{margin:0 0 10px}
-code,.term{font-family:ui-monospace,Consolas,monospace;font-size:.92em;background:var(--card);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
-.nav{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:22px;font-size:15px}
-.nav a{color:var(--ink);text-decoration-color:var(--red);text-underline-offset:3px}
-/* flowchart */
-.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;align-items:stretch;margin-top:8px}
-.st{position:relative;padding:0 30px 0 0}
-.st:last-child{padding-right:0}
-.box{border:2px solid var(--ink);background:var(--bg);padding:14px 14px 12px;height:100%;display:flex;flex-direction:column;gap:6px}
-.box .n{font-stretch:112%;font-weight:800;font-size:30px;line-height:1}
-.box .nm{font-weight:700;font-size:17px;line-height:1.2}
-.box .what{font-size:14.5px;color:var(--mute);line-height:1.4}
-.box.ai{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
-.box.ai .n{color:var(--red)}
-.box.off{border-style:dashed;border-color:var(--mute)}
-.tag{align-self:flex-start;font-size:13px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--card)}
-.tag.r{background:var(--redbg);color:var(--red)}
-.st:not(:last-child)::after{content:"";position:absolute;right:4px;top:34px;width:22px;height:2px;background:var(--ink)}
-.st:not(:last-child)::before{content:"";position:absolute;right:2px;top:29px;border:6px solid transparent;border-left:9px solid var(--ink);border-right:0}
-.hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:8px;font-size:13.5px;color:var(--mute)}
-.hand span{padding-right:30px}
-.hand b{color:var(--ink);font-weight:600}
-.model{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:14px}
-.model .mb{grid-column:4;margin-right:30px;border:2px solid var(--red);padding:10px 12px;font-size:14.5px;position:relative;background:var(--redbg)}
-.model .mb::before{content:"feeds the AI step";position:absolute;top:-24px;left:12px;font-size:13px;color:var(--red);font-weight:600}
-.loop{margin-top:20px;border:2px solid var(--ink);border-left-width:10px;padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center}
-.loop .q{font-weight:800;font-stretch:112%;font-size:19px}
-.loop p{margin:0;font-size:15.5px}
-.cap{font-size:14px;color:var(--mute);margin-top:12px}
-/* steps */
-.steps{list-style:none;margin:0;padding:0;counter-reset:s}
-.steps>li{counter-increment:s;display:grid;grid-template-columns:72px minmax(0,1fr);gap:0 18px;padding:20px 0;border-top:1px solid var(--line)}
-.steps>li::before{content:counter(s);font-stretch:112%;font-weight:800;font-size:44px;line-height:.95;text-align:right}
-.steps>li.key::before{color:var(--red)}
-.steps ul{margin:6px 0 0;padding-left:20px}
-.steps li li{margin-bottom:4px}
-.say{border-left:3px solid var(--red);padding:2px 0 2px 12px;margin:10px 0 0;font-style:italic;max-width:66ch}
-.body{max-width:760px}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-.panel{background:var(--card);padding:18px 20px}
-.need{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:14px}
-.need .panel{background:var(--bg);border:2px solid var(--ink)}
-.need .panel:last-child{border-color:var(--red)}
-.btn{font:700 16px Archivo,system-ui,sans-serif;min-height:44px;padding:10px 18px;margin-top:6px;background:var(--red);color:#fff;border:0;cursor:pointer}
-.btn:hover{filter:brightness(.92)}.btn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-details.json{border-top:1px solid var(--line)}
-details.json summary{font-size:16px}
-textarea{width:100%;height:220px;font:13px/1.4 ui-monospace,Consolas,monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:10px;resize:vertical}
-.warn{background:var(--redbg);padding:18px 20px;border-left:6px solid var(--red)}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-weight:700;border-bottom:2px solid var(--ink)}
-.scroll{overflow-x:auto}
-details{border-top:2px solid var(--ink);padding-top:12px}
-.bk details{border-top:1px solid var(--line);margin-top:8px;padding-top:4px}
-.bk summary{font-size:15.5px;color:var(--red)}
-.got{background:var(--redbg);padding:8px 12px;margin-top:6px}
-summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:flex;align-items:center}
-summary:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-footer{font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
-@media(max-width:860px){
- .flow,.hand,.model{grid-template-columns:minmax(0,1fr)}
- .st{padding:0 0 30px 0}
- .st:not(:last-child)::after{right:auto;left:30px;top:auto;bottom:4px;width:2px;height:22px}
- .st:not(:last-child)::before{right:auto;left:25px;top:auto;bottom:0;border:6px solid transparent;border-top:9px solid var(--ink);border-bottom:0}
- .hand{display:none}
- .box .hd{font-size:13.5px;color:var(--ink)}
- .model .mb{grid-column:1;margin:16px 0 0}
- .grid2,.need{grid-template-columns:minmax(0,1fr)}
-}
-@media(min-width:861px){.box .hd{display:none}}
-@media(max-width:600px){
- .steps>li{grid-template-columns:44px minmax(0,1fr);gap:0 12px}
- .steps>li::before{font-size:32px}
- .loop{grid-template-columns:minmax(0,1fr)}
- table{font-size:13px}th,td{padding:6px 4px}
- .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:3px 0}.stack td::before{content:attr(data-l);display:block;font-weight:700;font-size:13px;color:var(--mute)}
-}
-.cpr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;margin:6px 0 10px}
-.snip{width:100%;font:14px/1.4 ui-monospace,Consolas,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:10px;min-height:44px;resize:vertical}
-textarea.snip{height:auto}
-.btn.sm{margin-top:0;padding:10px 16px}
-.ideas{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px 20px;margin:0}
-.ideas dt{font-weight:800;font-stretch:112%}
-.ideas dd{margin:0}
-@media(max-width:600px){.ideas{grid-template-columns:minmax(0,1fr);gap:2px}.ideas dd{margin-bottom:10px}}
-.qp td,.qp th{font-size:15px}
-.pl{margin:4px 0 10px;padding-left:20px}
-details.ex{border-top:0;padding-top:0}details.ex summary{font-size:15.5px;color:var(--red)}
-.tl{margin:10px 0 0;font-weight:600;font-size:15px}
-.need.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-@media(max-width:600px){.need.two{grid-template-columns:minmax(0,1fr)}.cpr{grid-template-columns:minmax(0,1fr)}}
-@media print{body{font-size:12.5px}.band{padding:14px 0}.btn,.btn.sm{display:none}.cpr{grid-template-columns:1fr}details.json{display:none}.bk details{display:block}.bk details>summary{display:none}.flow,.st,.steps>li,.panel{break-inside:avoid}textarea.snip,input.snip{border:1px solid #999;font-size:11px}}
+body{margin:0;font:17px/1.6 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#222;background:#fff}
+main{max-width:760px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:30px;line-height:1.2;margin:10px 0 8px}
+h2{font-size:22px;margin:36px 0 8px;padding-top:12px;border-top:1px solid #ddd}
+h3{font-size:18px;margin:22px 0 4px}
+code{background:#f2f2f2;padding:1px 5px;border-radius:3px;font-size:15px;overflow-wrap:anywhere}
+.flow{background:#f6f6f6;padding:12px 14px;border-radius:6px;font-weight:600}
+.cp{display:flex;gap:8px;margin:6px 0 12px}
+.cp input,.cp textarea{flex:1;min-width:0;font:14px/1.4 Consolas,monospace;padding:8px;border:1px solid #bbb;border-radius:4px;background:#fafafa;color:#222}
+.cp textarea{resize:vertical}
+button{font:inherit;font-size:15px;padding:8px 14px;border:1px solid #888;border-radius:4px;background:#fff;color:#222;cursor:pointer;align-self:flex-start;min-height:40px}
+button:hover{background:#eee}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:6px 0 12px}
+td,th{border:1px solid #ccc;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f2f2f2}
+details{margin:6px 0 14px}
+summary{cursor:pointer;color:#0645ad}
+.note{color:#555;font-size:15px}
+@media(prefers-color-scheme:dark){body{background:#161616;color:#e6e6e6}code,.flow,th{background:#262626}.cp input,.cp textarea{background:#1e1e1e;color:#e6e6e6;border-color:#555}button{background:#222;color:#e6e6e6}button:hover{background:#333}td,th{border-color:#444}h2{border-color:#333}summary{color:#8ab4f8}.note{color:#aaa}}
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<header class="band"><div class="wrap">
-  <h1>Build a PubMed research digest</h1>
-  <p class="lede">In about 15 minutes you'll build, from a blank canvas, an n8n workflow that finds the 10 newest PubMed papers on a topic you choose and has an AI summarise them in plain English. The two long web addresses have Copy buttons; everything else you set up yourself.</p>
-</div></header>
-<section class="band" id="flow"><div class="wrap">
-  <h2>How the workflow runs</h2>
-  <div class="flow" role="img" aria-label="Flowchart: a weekly schedule starts the workflow, which searches PubMed, fetches the abstracts, has an AI model write a digest, and emails it to you. You then check it and refine the search term if needed.">
-    <div class="st"><div class="box"><span class="n">1</span><span class="nm">Every Monday 8am</span><span class="what">Schedule trigger. The clock starts it, so nobody has to press start.</span><span class="tag">Trigger</span><span class="hd">Passes on: a "go" signal</span></div></div>
-    <div class="st"><div class="box"><span class="n">2</span><span class="nm">Search PubMed</span><span class="what">Asks PubMed for the 10 newest papers that match your search term.</span><span class="tag">API request</span><span class="hd">Passes on: a list of 10 article IDs</span></div></div>
-    <div class="st"><div class="box"><span class="n">3</span><span class="nm">Fetch Abstracts</span><span class="what">Uses those IDs to get each paper's title, authors, journal and abstract.</span><span class="tag">API request</span><span class="hd">Passes on: the abstracts as plain text</span></div></div>
-    <div class="st"><div class="box ai"><span class="n">4</span><span class="nm">Write the Digest</span><span class="what">An AI reads every abstract and writes a skimmable summary with a "pick of the week".</span><span class="tag r">AI step</span><span class="hd">Passes on: the finished digest</span></div></div>
-    <div class="st"><div class="box off"><span class="n">5</span><span class="nm">Email the Digest</span><span class="what">Would send the digest to your own inbox. We skip it today.</span><span class="tag">Not built today</span></div></div>
-  </div>
-  <div class="hand" aria-hidden="true">
-    <span>sends <b>"go"</b></span><span>sends <b>10 article IDs</b></span><span>sends <b>abstracts as text</b></span><span>sends <b>the digest</b></span><span>lands in <b>your inbox</b></span>
-  </div>
-  <div class="model"><div class="mb"><b>AI model</b> (Google Gemini). Plugged into step 4 with an API key. It could be swapped for a model on your own machine.</div></div>
-  <div class="loop">
-    <span class="q">You check it</span>
-    <p>Are these papers on your topic? Is each summary true to its abstract? If not, <b>change the search term in step 2 and run it again</b>. The AI does the legwork; you do the judging.</p>
-  </div>
-  <p class="cap">Only step 4 uses AI. Steps 2 and 3 are ordinary web requests to PubMed's free public search service (E-utilities); no AI chooses which papers come back.</p>
-</div></section>
+<main>
+<h1>Build a PubMed research digest in n8n</h1>
+<p>You'll build a workflow that finds the 10 newest PubMed papers on a topic you pick, and gets an AI to summarise them in plain English.</p>
+<p class="flow">Schedule (every Monday) → Search PubMed → Get the abstracts → AI writes the summary → You read it</p>
 
+<h2>What you need</h2>
+<ul>
+<li>An n8n account: sign up for the free trial at <b>n8n.io</b></li>
+<li>A free Gemini API key: go to <b>aistudio.google.com/apikey</b>, sign in with a Google account and click <b>Create API key</b></li>
+</ul>
 
+<h2>Build it</h2>
+<p>To add a box, click the <b>+</b> on the right of the last box and search for its name. Double-click a box to open it.</p>
 
-<section class="band" id="need" style="padding-top:0"><div class="wrap">
-  <h2>Before you start</h2>
-  <div class="need two">
-    <div class="panel"><h3>An n8n account</h3><p>Go to <b>n8n.io</b>, start the free trial (no card) and open your workspace.</p></div>
-    <div class="panel"><h3>A free Gemini key</h3><p>Go to <b>aistudio.google.com/apikey</b>, sign in with any Google account, click <b>Create API key</b> and copy it.</p></div>
-  </div>
-</div></section>
+<h3>1. Start</h3>
+<p>Click <b>Create workflow</b>, then the <b>+</b> in the middle of the screen.</p>
 
-<section class="band" id="build" style="background:var(--card)"><div class="wrap body">
-  <h2>Build it, box by box</h2>
-  <p>To add a box, click the <b>+</b> on the right edge of the last box and type its name in the search. Double-click any box to open it; close it with the <b>×</b> or Esc.</p>
-  <ol class="steps">
-    <li><div><h3>Start a blank workflow</h3><p>In n8n click <b>Create workflow</b>. Click the big <b>+</b> (Add first step).</p></div></li>
-    <li><div><h3>Box 1: the clock</h3><p>Search <b>Schedule</b> and choose <b>On a schedule</b>. Set Trigger Interval to <b>Weeks</b>, weekday <b>Monday</b>, hour <b>8am</b>. Close it.</p>
-      <p class="cap">It would run itself every Monday. Today we start it by hand.</p></div></li>
-    <li class="key"><div><h3>Box 2: search PubMed</h3><p>Add <b>HTTP Request</b>. Paste this into <b>URL</b>:</p><div class="cpr"><input class="snip" id="u1" readonly value="https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi" aria-label="Text to copy"><button type="button" class="btn sm" data-c="u1">Copy</button></div>
-      <p>Turn on <b>Send Query Parameters</b>. Add these 5 rows yourself (<b>Add Parameter</b> for each new row):</p>
-      <div class="scroll"><table class="qp"><thead><tr><th>Name</th><th>Value</th><th>What it means</th></tr></thead><tbody>
-        <tr><td><code>db</code></td><td><code>pubmed</code></td><td>Which database to search</td></tr>
-        <tr><td><code>term</code></td><td>your topic, e.g. <code>hand hygiene</code></td><td>The search, same as the PubMed search box</td></tr>
-        <tr><td><code>sort</code></td><td><code>pub_date</code></td><td>Newest first</td></tr>
-        <tr><td><code>retmax</code></td><td><code>10</code></td><td>How many papers</td></tr>
-        <tr><td><code>retmode</code></td><td><code>json</code></td><td>Answer as data, not a web page</td></tr>
-      </tbody></table></div>
-      <p>Click <b>Execute step</b>. On the right you should see an <code>idlist</code>: the ID numbers of 10 papers.</p></div></li>
-    <li class="key"><div><h3>Box 3: fetch the abstracts</h3><p>Add another <b>HTTP Request</b>. Hover over <b>URL</b> and click <b>Expression</b> (above the field, next to Fixed), then paste:</p><div class="cpr"><input class="snip" id="u2" readonly value="https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&amp;rettype=abstract&amp;retmode=text&amp;id={{ $json.esearchresult.idlist.join(&#x27;,&#x27;) }}" aria-label="Text to copy"><button type="button" class="btn sm" data-c="u2">Copy</button></div>
-      <p>Click <b>Execute step</b>. The right side now shows the abstracts as text.</p>
-      <p class="cap">The part in {{ }} means "take the ID list from the box before me". That's how boxes pass things along.</p></div></li>
-    <li class="key"><div><h3>Box 4: write your own prompt</h3><p>Add <b>Basic LLM Chain</b>. Set <b>Source for Prompt</b> to <b>Define below</b>, and switch <b>Prompt</b> to <b>Expression</b>. Now write the instructions yourself. A good prompt says:</p>
-      <ul class="pl"><li><b>Who</b> it's for (e.g. "I'm a ward pharmacist")</li><li><b>What</b> you want for each paper (a one-line summary? why it matters?)</li><li><b>What not to do</b> ("don't make anything up")</li></ul>
-      <p>The <b>last line</b> must be this. It's what hands the abstracts to the AI:</p><div class="cpr"><input class="snip" id="pd" readonly value="{{ $json.data }}" aria-label="Text to copy"><button type="button" class="btn sm" data-c="pd">Copy</button></div>
-      <details class="ex"><summary>Stuck? Show an example prompt</summary><div class="cpr"><textarea class="snip" id="pr" readonly spellcheck="false" rows="14" aria-label="Text to copy">You are preparing a research digest for a busy healthcare professional, based on the most recent PubMed abstracts below.
+<h3>2. Box 1: Schedule</h3>
+<p>Search for <b>Schedule</b> and pick <b>On a schedule</b>. Set it to every week, Monday, 8am. This means it runs by itself every Monday morning.</p>
+
+<h3>3. Box 2: Search PubMed</h3>
+<p>Add an <b>HTTP Request</b> box. Paste this into the <b>URL</b> field:</p>
+<div class="cp"><input id="u1" value="https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi" readonly><button data-c="u1">Copy</button></div>
+<p>Turn on <b>Send Query Parameters</b> and add these 5 rows:</p>
+<table>
+<tr><th>Name</th><th>Value</th><th>What it does</th></tr>
+<tr><td>db</td><td>pubmed</td><td>The database to search</td></tr>
+<tr><td>term</td><td>your topic, e.g. hand hygiene</td><td>What you're searching for</td></tr>
+<tr><td>sort</td><td>pub_date</td><td>Newest first</td></tr>
+<tr><td>retmax</td><td>10</td><td>How many papers</td></tr>
+<tr><td>retmode</td><td>json</td><td>Send the results back as data</td></tr>
+</table>
+<p>Click <b>Execute step</b>. You should see a list of 10 ID numbers on the right. Those are the papers.</p>
+
+<h3>4. Box 3: Get the abstracts</h3>
+<p>Add another <b>HTTP Request</b> box. Above the URL field, switch from <b>Fixed</b> to <b>Expression</b>, then paste:</p>
+<div class="cp"><input id="u2" value="https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&amp;rettype=abstract&amp;retmode=text&amp;id={{ $json.esearchresult.idlist.join(&#x27;,&#x27;) }}" readonly><button data-c="u2">Copy</button></div>
+<p>Click <b>Execute step</b>. You should see the abstracts as text. The part in <code>{{ }}</code> takes the ID numbers from box 2.</p>
+
+<h3>5. Box 4: AI summary</h3>
+<p>Add a <b>Basic LLM Chain</b> box. Set <b>Source for Prompt</b> to <b>Define below</b> and switch <b>Prompt</b> to <b>Expression</b>.</p>
+<p>Write your own instructions for the AI. Say who you are, what you want for each paper, and tell it not to make anything up. The last line must be:</p>
+<div class="cp"><input id="pd" value="{{ $json.data }}" readonly><button data-c="pd">Copy</button></div>
+<details><summary>Show an example prompt</summary><div class="cp"><textarea id="pr" rows="14" readonly>You are preparing a research digest for a busy healthcare professional, based on the most recent PubMed abstracts below.
 
 For each article, give:
 - The title
@@ -191,16 +82,17 @@ Then finish with a &quot;Pick of the week&quot;: the single most clinically rele
 Keep it skimmable. Do not invent any detail that is not in the abstracts.
 
 Abstracts:
-{{ $json.data }}</textarea><button type="button" class="btn sm" data-c="pr">Copy</button></div></details></div></li>
-    <li><div><h3>Give it a brain</h3><p>Under the Basic LLM Chain box, click the <b>+</b> by <b>Chat Model</b> and choose <b>Google Gemini Chat Model</b>. Under Credential choose <b>Create new credential</b>, paste your Gemini key into <b>API Key</b> and click <b>Save</b>.</p>
-      <p>For <b>Model</b>, pick one with <b>flash-lite</b> in its name: it's the fastest.</p></div></li>
-    <li class="key"><div><h3>Run it</h3><p>Click <b>Execute workflow</b> at the bottom. When every box is green (about 15 seconds), double-click <b>Basic LLM Chain</b> and read your digest on the right. Click <b>Save</b>.</p></div></li>
-    <li><div><h3>Make it yours</h3><p>Open box 2 and replace the <code>term</code> value with a topic from your own work, then run it again. Some to copy:</p><p class="tl">AI in care</p><div class="cpr"><input class="snip" id="t0" readonly value="&quot;artificial intelligence&quot;[tiab] AND (treatment OR management)" aria-label="Text to copy"><button type="button" class="btn sm" data-c="t0">Copy</button></div><p class="tl">Hand hygiene</p><div class="cpr"><input class="snip" id="t1" readonly value="&quot;hand hygiene&quot;[tiab] AND compliance[tiab]" aria-label="Text to copy"><button type="button" class="btn sm" data-c="t1">Copy</button></div><p class="tl">Sepsis alerts</p><div class="cpr"><input class="snip" id="t2" readonly value="sepsis[tiab] AND &quot;early warning&quot;[tiab]" aria-label="Text to copy"><button type="button" class="btn sm" data-c="t2">Copy</button></div><p class="tl">Falls</p><div class="cpr"><input class="snip" id="t3" readonly value="&quot;falls prevention&quot;[tiab] AND elderly" aria-label="Text to copy"><button type="button" class="btn sm" data-c="t3">Copy</button></div>
-      <p class="cap"><code>[tiab]</code> means "in the title or abstract". Plain words like <code>diabetes foot care</code> work too.</p></div></li>
-  </ol>
-  <details class="json"><summary>Stuck or behind? Copy the finished workflow instead</summary>
-    <p class="cap">Click Copy, then click on a blank canvas in n8n and press Ctrl+V (Cmd+V on a Mac). Then do step 6 to add your key.</p>
-    <div class="cpr"><textarea class="snip" id="wf" readonly spellcheck="false" rows="8" aria-label="Text to copy">{
+{{ $json.data }}</textarea><button data-c="pr">Copy</button></div></details>
+
+<h3>6. Connect the AI model</h3>
+<p>Under the Basic LLM Chain box, click the <b>+</b> next to <b>Chat Model</b> and pick <b>Google Gemini Chat Model</b>. Create a new credential, paste your Gemini key and save. For the model, pick one with <b>flash-lite</b> in the name.</p>
+
+<h3>7. Run it</h3>
+<p>Click <b>Execute workflow</b>. When all the boxes are green, double-click <b>Basic LLM Chain</b> to read your summary. Click <b>Save</b>.</p>
+
+<details><summary>Stuck? Copy the finished workflow instead</summary>
+<p class="note">Copy it, click on an empty canvas in n8n and press Ctrl+V. Then do step 6 to add your key.</p>
+<div class="cp"><textarea id="wf" rows="6" readonly>{
   &quot;name&quot;: &quot;PubMed Research Digest&quot;,
   &quot;nodes&quot;: [
     {
@@ -340,64 +232,40 @@ Abstracts:
   },
   &quot;settings&quot;: {},
   &quot;pinData&quot;: {}
-}</textarea><button type="button" class="btn sm" data-c="wf">Copy</button></div>
-  </details>
-</div></section>
+}</textarea><button data-c="wf">Copy</button></div></details>
 
-<section class="band" id="break"><div class="wrap body">
-  <h2>What if…?</h2>
-  <p>Guess first: will it still work? Then run it and open the answer. Press <b>Ctrl+Z</b> to undo before the next one.</p>
-  <ol class="steps">
-    <li class="bk"><div><h3>…we remove the Gemini box?</h3><p>Click the line between Google Gemini Chat Model and the Basic LLM Chain, and delete it.</p>
-      <details><summary>Reveal</summary><p class="got">Error: <i>A Model sub-node must be connected and enabled</i></p><p>The chain box holds the instructions; the model is the brain that follows them. Because they're separate, you can swap the brain, even for one running on your own computer.</p></details></div></li>
-    <li class="bk"><div><h3>…we use ChatGPT instead?</h3><p>Swap the Gemini box for an <b>OpenAI Chat Model</b> box, without setting it up.</p>
-      <details><summary>Reveal</summary><p class="got">Error: <i>Node does not have any credentials set</i></p><p>Every cloud AI needs its own account and key. That key is the point where your data leaves your organisation, so someone has to approve it.</p></details></div></li>
-    <li class="bk key"><div><h3>…we make a typo in the search?</h3><p>Change the <code>term</code> value to <code>sepssiss managment</code>.</p>
-      <details><summary>Reveal</summary><p class="got"><b>No error.</b> Every box goes green and you get a tidy digest… on the wrong topic.</p><p>PubMed ignored the word it didn't know and searched millions of papers on "management". The AI summarised them faithfully. A red error stops you; <b>a green tick on the wrong answer doesn't</b>. That's why a person always reads the digest.</p></details></div></li>
-  </ol>
-</div></section>
+<h2>What if…?</h2>
+<p>Try these one at a time. Guess what will happen first, then press Ctrl+Z to undo.</p>
 
-<section class="band" id="ideas" style="background:var(--card)"><div class="wrap body">
-  <h2>What you just used</h2>
-  <dl class="ideas">
-    <dt>API</dt><dd>A door into a service made for machines, not people. Boxes 2 and 3 use PubMed's: same search as the website, but the answer comes back as data.</dd>
-    <dt>Expression</dt><dd>The bits in <code>{{ }}</code>. They pull in data from an earlier box, which is how box 3 knows which 10 papers to fetch.</dd>
-    <dt>Prompt</dt><dd>The instructions in box 4. Change the words and you change the result, with no code.</dd>
-    <dt>Model</dt><dd>The brain plugged into box 4. It's separate from the instructions, so you can swap it for another company's or one on your own computer.</dd>
-    <dt>Human in the loop</dt><dd>The workflow does the legwork; a person reads the result before anyone acts on it.</dd>
-  </dl>
-</div></section>
+<h3>1. Remove the Gemini box</h3>
+<details><summary>Answer</summary><p>You get an error: "A Model sub-node must be connected and enabled". The chain box has the instructions, but it needs a model to actually do the work.</p></details>
 
-<section class="band" id="further"><div class="wrap body">
-  <h2>Go further</h2>
-  <p>Finished early? Each of these takes a couple of minutes.</p>
-  <ol class="steps">
-    <li class="key"><div><h3>Can the AI catch the typo problem?</h3>
-      <p>Open box 4. In your prompt, paste this on a new line just above the <code>{{ $json.data }}</code> line, and change SEPSIS to your topic:</p><div class="cpr"><textarea class="snip" id="g1" readonly spellcheck="false" rows="3" aria-label="Text to copy">Before you start: I searched for papers about SEPSIS. Check each article against that topic. List any that are not about it under &quot;Off-topic, left out&quot;, with a few words on what they are actually about, and leave them out of the digest and the pick of the week.</textarea><button type="button" class="btn sm" data-c="g1">Copy</button></div>
-      <p>Now run it with the typo term from "What if" 3 (<code>sepssiss managment</code>).</p>
-      <details><summary>Reveal what happened when we tried it</summary><p class="got">It flagged all 10 papers as off-topic (gut infections, pregnancy, heart attacks…) and left them out.</p><p>The AI can check the results, but only against a goal <b>you</b> gave it. Without that line it summarised them happily. Good prompts say what "right" looks like.</p></details></div></li>
-    <li><div><h3>Only papers from the last 30 days</h3>
-      <p>Open box 2 and paste this onto the very end of the URL:</p><div class="cpr"><input class="snip" id="g2" readonly value="&amp;datetype=pdat&amp;reldate=30" aria-label="Text to copy"><button type="button" class="btn sm" data-c="g2">Copy</button></div>
-      <p>Run it again. In our test, "hand hygiene AND compliance" went from 2,540 papers in total to 15 from the last month.</p>
-      <p class="cap">Narrowing the question before the AI sees it is cheaper and more reliable than asking the AI to sort it out afterwards.</p></div></li>
-    <li><div><h3>Judge the evidence, not just the topic</h3>
-      <p>In box 4's prompt, add this to the list of things you want for each paper:</p><div class="cpr"><input class="snip" id="g3" readonly value="- Study type and number of participants (write &quot;not stated&quot; if the abstract does not say)" aria-label="Text to copy"><button type="button" class="btn sm" data-c="g3">Copy</button></div>
-      <p>Run it. Each paper now shows e.g. "Cross-sectional study; 132 dental healthcare workers".</p>
-      <p class="cap">Asking for facts you can check against the abstract, and giving the AI a way to say "not stated", stops it guessing.</p></div></li>
-  </ol>
-</div></section>
+<h3>2. Use ChatGPT instead, without a key</h3>
+<details><summary>Answer</summary><p>You get an error: "Node does not have any credentials set". Every AI service needs its own account and key, and that's also the point where your data gets sent to that company.</p></details>
 
-<footer class="band" style="padding-block:20px"><div class="wrap">Based on Guido Giunti's PubMed digest workflow, for the hands-on n8n session. Button names can differ slightly between n8n versions.</div></footer>
+<h3>3. Make a typo in the search: <code>sepssiss managment</code></h3>
+<details><summary>Answer</summary><p>No error. Everything goes green, but the papers are about something else. PubMed ignored the misspelled word and searched for "management". This is why someone should always read the summary before trusting it.</p></details>
+
+<h2>Extra things to try</h2>
+
+<h3>Get the AI to catch off-topic papers</h3>
+<p>Add this line to your prompt, just above <code>{{ $json.data }}</code>. Change SEPSIS to your topic:</p>
+<div class="cp"><textarea id="g1" rows="3" readonly>Before you start: I searched for papers about SEPSIS. Check each article against that topic. List any that are not about it under &quot;Off-topic, left out&quot;, with a few words on what they are actually about, and leave them out of the digest and the pick of the week.</textarea><button data-c="g1">Copy</button></div>
+<p>Run it with the typo from "What if" 3. When we tried it, the AI flagged all 10 papers as off-topic.</p>
+
+<h3>Only papers from the last 30 days</h3>
+<p>In box 2, add two more rows: <code>datetype</code> = <code>pdat</code> and <code>reldate</code> = <code>30</code>.</p>
+
+<h3>Ask for the study type</h3>
+<p>Add this to your prompt: "For each paper, give the study type and number of participants. Write 'not stated' if the abstract doesn't say."</p>
+</main>
 <script>
-{
-  for (const b of document.querySelectorAll('[data-c]')) {
-    b.addEventListener('click', async () => {
-      const el = document.getElementById(b.dataset.c);
-      try { await navigator.clipboard.writeText(el.value); b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1500); }
-      catch (e) { el.focus(); el.select(); b.textContent = 'Press Ctrl+C'; }
-    });
-  }
-}
+document.querySelectorAll('[data-c]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var el=document.getElementById(b.dataset.c);
+    navigator.clipboard.writeText(el.value).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500)},function(){el.focus();el.select();b.textContent='Press Ctrl+C'});
+  });
+});
 </script>
 </body>
 </html>
