@@ -111,6 +111,9 @@ textarea.snip{height:auto}
 .ideas dt{font-weight:800;font-stretch:112%}
 .ideas dd{margin:0}
 @media(max-width:600px){.ideas{grid-template-columns:minmax(0,1fr);gap:2px}.ideas dd{margin-bottom:10px}}
+.qp td,.qp th{font-size:15px}
+.pl{margin:4px 0 10px;padding-left:20px}
+details.ex{border-top:0;padding-top:0}details.ex summary{font-size:15.5px;color:var(--red)}
 .tl{margin:10px 0 0;font-weight:600;font-size:15px}
 .need.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:600px){.need.two{grid-template-columns:minmax(0,1fr)}.cpr{grid-template-columns:minmax(0,1fr)}}
@@ -121,7 +124,7 @@ textarea.snip{height:auto}
 <body>
 <header class="band"><div class="wrap">
   <h1>Build a PubMed research digest</h1>
-  <p class="lede">In about 15 minutes you'll build an n8n workflow that finds the 10 newest PubMed papers on a topic you choose and has an AI summarise them in plain English. Every long address and setting below has a Copy button.</p>
+  <p class="lede">In about 15 minutes you'll build, from a blank canvas, an n8n workflow that finds the 10 newest PubMed papers on a topic you choose and has an AI summarise them in plain English. The two long web addresses have Copy buttons; everything else you set up yourself.</p>
 </div></header>
 <section class="band" id="flow"><div class="wrap">
   <h2>How the workflow runs</h2>
@@ -160,13 +163,23 @@ textarea.snip{height:auto}
     <li><div><h3>Start a blank workflow</h3><p>In n8n click <b>Create workflow</b>. Click the big <b>+</b> (Add first step).</p></div></li>
     <li><div><h3>Box 1: the clock</h3><p>Search <b>Schedule</b> and choose <b>On a schedule</b>. Set Trigger Interval to <b>Weeks</b>, weekday <b>Monday</b>, hour <b>8am</b>. Close it.</p>
       <p class="cap">It would run itself every Monday. Today we start it by hand.</p></div></li>
-    <li class="key"><div><h3>Box 2: search PubMed</h3><p>Add <b>HTTP Request</b>. Paste this into <b>URL</b>:</p><div class="cpr"><input class="snip" id="u1" readonly value="https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&amp;sort=pub_date&amp;retmax=10&amp;retmode=json" aria-label="Text to copy"><button type="button" class="btn sm" data-c="u1">Copy</button></div>
-      <p>Turn on <b>Send Query Parameters</b>. In the row that appears, set <b>Name</b> to <code>term</code> and <b>Value</b> to your topic:</p><div class="cpr"><input class="snip" id="tm" readonly value="&quot;artificial intelligence&quot;[tiab] AND (treatment OR management)" aria-label="Text to copy"><button type="button" class="btn sm" data-c="tm">Copy</button></div>
+    <li class="key"><div><h3>Box 2: search PubMed</h3><p>Add <b>HTTP Request</b>. Paste this into <b>URL</b>:</p><div class="cpr"><input class="snip" id="u1" readonly value="https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi" aria-label="Text to copy"><button type="button" class="btn sm" data-c="u1">Copy</button></div>
+      <p>Turn on <b>Send Query Parameters</b>. Add these 5 rows yourself (<b>Add Parameter</b> for each new row):</p>
+      <div class="scroll"><table class="qp"><thead><tr><th>Name</th><th>Value</th><th>What it means</th></tr></thead><tbody>
+        <tr><td><code>db</code></td><td><code>pubmed</code></td><td>Which database to search</td></tr>
+        <tr><td><code>term</code></td><td>your topic, e.g. <code>hand hygiene</code></td><td>The search, same as the PubMed search box</td></tr>
+        <tr><td><code>sort</code></td><td><code>pub_date</code></td><td>Newest first</td></tr>
+        <tr><td><code>retmax</code></td><td><code>10</code></td><td>How many papers</td></tr>
+        <tr><td><code>retmode</code></td><td><code>json</code></td><td>Answer as data, not a web page</td></tr>
+      </tbody></table></div>
       <p>Click <b>Execute step</b>. On the right you should see an <code>idlist</code>: the ID numbers of 10 papers.</p></div></li>
     <li class="key"><div><h3>Box 3: fetch the abstracts</h3><p>Add another <b>HTTP Request</b>. Hover over <b>URL</b> and click <b>Expression</b> (above the field, next to Fixed), then paste:</p><div class="cpr"><input class="snip" id="u2" readonly value="https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&amp;rettype=abstract&amp;retmode=text&amp;id={{ $json.esearchresult.idlist.join(&#x27;,&#x27;) }}" aria-label="Text to copy"><button type="button" class="btn sm" data-c="u2">Copy</button></div>
       <p>Click <b>Execute step</b>. The right side now shows the abstracts as text.</p>
       <p class="cap">The part in {{ }} means "take the ID list from the box before me". That's how boxes pass things along.</p></div></li>
-    <li class="key"><div><h3>Box 4: the AI writes the digest</h3><p>Add <b>Basic LLM Chain</b>. Set <b>Source for Prompt</b> to <b>Define below</b>. Switch <b>Prompt</b> to <b>Expression</b> and paste:</p><div class="cpr"><textarea class="snip" id="pr" readonly spellcheck="false" rows="16" aria-label="Text to copy">You are preparing a research digest for a busy healthcare professional, based on the most recent PubMed abstracts below.
+    <li class="key"><div><h3>Box 4: write your own prompt</h3><p>Add <b>Basic LLM Chain</b>. Set <b>Source for Prompt</b> to <b>Define below</b>, and switch <b>Prompt</b> to <b>Expression</b>. Now write the instructions yourself. A good prompt says:</p>
+      <ul class="pl"><li><b>Who</b> it's for (e.g. "I'm a ward pharmacist")</li><li><b>What</b> you want for each paper (a one-line summary? why it matters?)</li><li><b>What not to do</b> ("don't make anything up")</li></ul>
+      <p>The <b>last line</b> must be this. It's what hands the abstracts to the AI:</p><div class="cpr"><input class="snip" id="pd" readonly value="{{ $json.data }}" aria-label="Text to copy"><button type="button" class="btn sm" data-c="pd">Copy</button></div>
+      <details class="ex"><summary>Stuck? Show an example prompt</summary><div class="cpr"><textarea class="snip" id="pr" readonly spellcheck="false" rows="14" aria-label="Text to copy">You are preparing a research digest for a busy healthcare professional, based on the most recent PubMed abstracts below.
 
 For each article, give:
 - The title
@@ -178,7 +191,7 @@ Then finish with a &quot;Pick of the week&quot;: the single most clinically rele
 Keep it skimmable. Do not invent any detail that is not in the abstracts.
 
 Abstracts:
-{{ $json.data }}</textarea><button type="button" class="btn sm" data-c="pr">Copy</button></div></div></li>
+{{ $json.data }}</textarea><button type="button" class="btn sm" data-c="pr">Copy</button></div></details></div></li>
     <li><div><h3>Give it a brain</h3><p>Under the Basic LLM Chain box, click the <b>+</b> by <b>Chat Model</b> and choose <b>Google Gemini Chat Model</b>. Under Credential choose <b>Create new credential</b>, paste your Gemini key into <b>API Key</b> and click <b>Save</b>.</p>
       <p>For <b>Model</b>, pick one with <b>flash-lite</b> in its name: it's the fastest.</p></div></li>
     <li class="key"><div><h3>Run it</h3><p>Click <b>Execute workflow</b> at the bottom. When every box is green (about 15 seconds), double-click <b>Basic LLM Chain</b> and read your digest on the right. Click <b>Save</b>.</p></div></li>
@@ -360,7 +373,7 @@ Abstracts:
   <p>Finished early? Each of these takes a couple of minutes.</p>
   <ol class="steps">
     <li class="key"><div><h3>Can the AI catch the typo problem?</h3>
-      <p>Open box 4. In the prompt, paste this on a new line just above <b>Abstracts:</b>, and change SEPSIS to your topic:</p><div class="cpr"><textarea class="snip" id="g1" readonly spellcheck="false" rows="3" aria-label="Text to copy">Before you start: I searched for papers about SEPSIS. Check each article against that topic. List any that are not about it under &quot;Off-topic, left out&quot;, with a few words on what they are actually about, and leave them out of the digest and the pick of the week.</textarea><button type="button" class="btn sm" data-c="g1">Copy</button></div>
+      <p>Open box 4. In your prompt, paste this on a new line just above the <code>{{ $json.data }}</code> line, and change SEPSIS to your topic:</p><div class="cpr"><textarea class="snip" id="g1" readonly spellcheck="false" rows="3" aria-label="Text to copy">Before you start: I searched for papers about SEPSIS. Check each article against that topic. List any that are not about it under &quot;Off-topic, left out&quot;, with a few words on what they are actually about, and leave them out of the digest and the pick of the week.</textarea><button type="button" class="btn sm" data-c="g1">Copy</button></div>
       <p>Now run it with the typo term from "What if" 3 (<code>sepssiss managment</code>).</p>
       <details><summary>Reveal what happened when we tried it</summary><p class="got">It flagged all 10 papers as off-topic (gut infections, pregnancy, heart attacks…) and left them out.</p><p>The AI can check the results, but only against a goal <b>you</b> gave it. Without that line it summarised them happily. Good prompts say what "right" looks like.</p></details></div></li>
     <li><div><h3>Only papers from the last 30 days</h3>
@@ -368,7 +381,7 @@ Abstracts:
       <p>Run it again. In our test, "hand hygiene AND compliance" went from 2,540 papers in total to 15 from the last month.</p>
       <p class="cap">Narrowing the question before the AI sees it is cheaper and more reliable than asking the AI to sort it out afterwards.</p></div></li>
     <li><div><h3>Judge the evidence, not just the topic</h3>
-      <p>In box 4's prompt, add this as a new bullet under "One line on why it might matter in practice":</p><div class="cpr"><input class="snip" id="g3" readonly value="- Study type and number of participants (write &quot;not stated&quot; if the abstract does not say)" aria-label="Text to copy"><button type="button" class="btn sm" data-c="g3">Copy</button></div>
+      <p>In box 4's prompt, add this to the list of things you want for each paper:</p><div class="cpr"><input class="snip" id="g3" readonly value="- Study type and number of participants (write &quot;not stated&quot; if the abstract does not say)" aria-label="Text to copy"><button type="button" class="btn sm" data-c="g3">Copy</button></div>
       <p>Run it. Each paper now shows e.g. "Cross-sectional study; 132 dental healthcare workers".</p>
       <p class="cap">Asking for facts you can check against the abstract, and giving the AI a way to say "not stated", stops it guessing.</p></div></li>
   </ol>
