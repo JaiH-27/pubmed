@@ -48,13 +48,13 @@ details p{margin-top:6px}
 <h2>Build it</h2>
 <p>To add a box, click the <b>+</b> on the right of the last box and search for its name. Double-click a box to open it.</p>
 
-<h3>1. Start</h3>
+<h3>Step 1. Start</h3>
 <p>Click <b>Create workflow</b>, then the <b>+</b> in the middle of the screen.</p>
 
-<h3>2. Box 1: Schedule</h3>
+<h3>Step 2. Box 1: Schedule</h3>
 <p>Search for <b>Schedule</b> and pick <b>On a schedule</b>. Set it to every week, Monday, 8am. This means it runs by itself every Monday morning.</p>
 
-<h3>3. Box 2: Search PubMed</h3>
+<h3>Step 3. Box 2: Search PubMed</h3>
 <p>Add an <b>HTTP Request</b> box. Paste this into the <b>URL</b> field:</p>
 <div class="cp"><input id="u1" value="https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi" readonly><button data-c="u1">Copy</button></div>
 <p>Turn on <b>Send Query Parameters</b> and add these 5 rows:</p>
@@ -68,13 +68,14 @@ details p{margin-top:6px}
 </table>
 <p>Click <b>Execute step</b>. You should see a list of 10 ID numbers on the right. Those are the papers.</p>
 
-<h3>4. Box 3: Get the abstracts</h3>
+<h3>Step 4. Box 3: Get the abstracts</h3>
 <p>Add another <b>HTTP Request</b> box. Above the URL field, switch from <b>Fixed</b> to <b>Expression</b>, then paste:</p>
 <div class="cp"><input id="u2" value="https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&amp;rettype=abstract&amp;retmode=text&amp;id={{ $json.esearchresult.idlist.join(&#x27;,&#x27;) }}" readonly><button data-c="u2">Copy</button></div>
 <p>Click <b>Execute step</b>. You should see the abstracts as text. The part in <code>{{ }}</code> takes the ID numbers from box 2.</p>
+<p><b>Don't skip this box.</b> Box 2 only gives ID numbers. Without box 3, the AI gets no abstracts and makes up a summary of papers you never searched for.</p>
 
-<h3>5. Box 4: AI summary</h3>
-<p>Add a <b>Basic LLM Chain</b> box. Set <b>Source for Prompt</b> to <b>Define below</b> and switch <b>Prompt</b> to <b>Expression</b>.</p>
+<h3>Step 5. Box 4: AI summary</h3>
+<p>Add a <b>Basic LLM Chain</b> box <b>after box 3</b>, not after box 2. Your workflow should read: Schedule → Search PubMed → Get the abstracts → Basic LLM Chain. Set <b>Source for Prompt</b> to <b>Define below</b> and switch <b>Prompt</b> to <b>Expression</b>.</p>
 <p>Write your own instructions for the AI. Say who you are, what you want for each paper, and tell it not to make anything up. The last line must be:</p>
 <div class="cp"><input id="pd" value="{{ $json.data }}" readonly><button data-c="pd">Copy</button></div>
 <details><summary>Show an example prompt</summary><div class="cp"><textarea id="pr" rows="14" readonly>You are preparing a research digest for a busy healthcare professional, based on the most recent PubMed abstracts below.
@@ -91,11 +92,11 @@ Keep it skimmable. Do not invent any detail that is not in the abstracts.
 Abstracts:
 {{ $json.data }}</textarea><button data-c="pr">Copy</button></div></details>
 
-<h3>6. Connect the AI model</h3>
+<h3>Step 6. Connect the AI model</h3>
 <p>Under the Basic LLM Chain box, click the <b>+</b> next to <b>Chat Model</b> and pick <b>Google Gemini Chat Model</b>. Create a new credential, paste your Gemini key and save. For the model, pick one with <b>flash-lite</b> in the name.</p>
 
-<h3>7. Run it</h3>
-<p>Click <b>Execute workflow</b>. When all the boxes are green, double-click <b>Basic LLM Chain</b> to read your summary. Click <b>Save</b>.</p>
+<h3>Step 7. Run it</h3>
+<p>Click <b>Execute workflow</b>. When all the boxes are green, double-click <b>Basic LLM Chain</b> and click <b>Logs</b> at the top right to read your summary with proper headings. Check the papers match your topic. Click <b>Save</b>.</p>
 
 <details><summary>Stuck? Copy the finished workflow instead</summary>
 <p class="note">Copy it, click on an empty canvas in n8n and press Ctrl+V. Then do step 6 to add your key.</p>
@@ -252,6 +253,9 @@ Abstracts:
 
 <h3>3. Make a typo in the search: <code>sepssiss managment</code></h3>
 <details><summary>Answer</summary><p>No error. Everything goes green, but the papers are about something else. PubMed ignored the misspelled word and searched for "management". This is why someone should always read the summary before trusting it.</p></details>
+
+<h3>4. Delete box 3 (Get the abstracts)</h3>
+<details><summary>Answer</summary><p>No error. Everything goes green and you still get a neat summary, but the papers have nothing to do with your search. The AI received no abstracts, so it wrote about studies it already knew, even though the prompt said not to make anything up. Always check the papers are real and on topic.</p></details>
 
 <h2>Extra things to try</h2>
 
